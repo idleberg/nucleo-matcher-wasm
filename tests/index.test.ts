@@ -110,6 +110,50 @@ describe('NucleoMatcher', () => {
         expect(scores[i - 1]).toBeGreaterThanOrEqual(scores[i])
       }
     })
+
+    describe('spaces are part of the needle', () => {
+      let spaced: NucleoMatcher
+
+      beforeEach(() => {
+        spaced = new NucleoMatcher(['foo', 'bar', 'foo bar', 'foo bar baz', 'bar foo', 'foo\\ bar'])
+      })
+
+      afterEach(() => {
+        spaced.free()
+      })
+
+      const items = (results: unknown) => (results as [string, number][]).map(([item]) => item)
+
+      test('exact matches the whole text including the space', () => {
+        expect(items(spaced.matchLiteral('foo bar', 'exact'))).toEqual(['foo bar'])
+      })
+
+      test('prefix matches items that start with the whole text', () => {
+        expect(items(spaced.matchLiteral('foo bar', 'prefix')).sort()).toEqual(['foo bar', 'foo bar baz'])
+      })
+
+      test('fuzzy keeps the words in order instead of matching them separately', () => {
+        const results = items(spaced.matchLiteral('foo bar'))
+        expect(results).toContain('foo bar')
+        expect(results).not.toContain('bar foo')
+      })
+
+      test('a backslash before a space is matched as is', () => {
+        expect(items(spaced.matchLiteral('foo\\ bar', 'exact'))).toEqual(['foo\\ bar'])
+      })
+
+      test('Indices and Indexed variants use the same needle', () => {
+        expect(spaced.matchLiteralIndices('foo bar', 'exact')).toEqual([['foo bar', expect.any(Number), [0, 1, 2, 3, 4, 5, 6]]])
+        expect(Array.from(spaced.matchLiteralIndexed('foo bar', 'exact').indices)).toEqual([2])
+      })
+
+      test('an empty pattern still returns every item with score 0', () => {
+        expect(spaced.matchLiteral('', 'exact')).toEqual([
+          ['foo', 0], ['bar', 0], ['foo bar', 0], ['foo bar baz', 0], ['bar foo', 0], ['foo\\ bar', 0],
+        ])
+        expect(spaced.matchLiteral('', 'exact', { maxResults: 2 })).toEqual([['foo', 0], ['bar', 0]])
+      })
+    })
   })
 
   describe('matchPattern', () => {

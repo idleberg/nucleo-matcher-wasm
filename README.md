@@ -55,11 +55,14 @@ nucleo.matchPattern('^src comp');
 
 Usage:`matchLiteral(pattern, kind?, options?)`
 
-Match literally (no special syntax parsing). `kind`: `"fuzzy"` (default), `"substring"`, `"prefix"`, `"postfix"`, `"exact"`:
+Match the whole pattern as one needle, with no special syntax parsing. Spaces are part of the needle and `\` is not an escape character, so `'foo bar'` is not split into two words. For word-based search, use `matchPattern`. `kind`: `"fuzzy"` (default), `"substring"`, `"prefix"`, `"postfix"`, `"exact"`:
 
 ```typescript
 nucleo.matchLiteral('^src', 'fuzzy');
 // Treats ^ as a literal character
+
+nucleo.matchLiteral('foo bar', 'exact');
+// → [['foo bar', ...]]
 
 nucleo.matchLiteral('test/', 'prefix');
 // → [['test/fixtures/data.json', ...]]

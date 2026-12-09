@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use nucleo_matcher::pattern::Pattern;
+use nucleo_matcher::pattern::{Atom, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str, Utf32String};
 use serde::{Deserialize, Serialize};
 use tsify_next::Tsify;
@@ -237,7 +237,8 @@ impl NucleoMatcher {
 	}
 
 	/// Match a literal pattern against stored items using the specified matching kind.
-	/// Special characters are treated literally (no fzf syntax parsing).
+	/// The whole pattern is one needle: no fzf syntax, no splitting on spaces,
+	/// no `\` escapes. Use `matchPattern` for word-based search.
 	#[wasm_bindgen(js_name = "matchLiteral")]
 	pub fn match_literal(
 		&mut self,
@@ -408,7 +409,15 @@ impl NucleoMatcher {
 				}
 				Pattern::parse(text, cm, norm)
 			}
-			Some(kind) => Pattern::new(text, cm, norm, kind),
+			// One atom from the whole text: `Pattern::new` would split on spaces
+			// and unescape `\ `.
+			Some(kind) => {
+				let mut pattern = Pattern::default();
+				if !text.is_empty() {
+					pattern.atoms.push(Atom::new(text, cm, norm, kind, false));
+				}
+				pattern
+			}
 		};
 		self.cache = Some(PatternCache {
 			text: text.to_string(),
