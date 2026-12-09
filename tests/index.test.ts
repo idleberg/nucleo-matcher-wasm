@@ -565,4 +565,36 @@ describe('NucleoMatcher', () => {
       expect(result.scores.length).toBe(0)
     })
   })
+
+  describe('invalid input', () => {
+    let matcher: NucleoMatcher
+
+    beforeEach(() => {
+      matcher = new NucleoMatcher(FRUITS)
+    })
+
+    afterEach(() => {
+      matcher.free()
+    })
+
+    // biome-ignore lint/suspicious/noExplicitAny: deliberately passing values the types forbid
+    const bad = (v: unknown) => v as any
+
+    test.each([
+      ['negative maxResults', (m: NucleoMatcher) => m.matchPattern('ap', bad({ maxResults: -1 })), /options.*-1/],
+      ['fractional maxResults', (m: NucleoMatcher) => m.matchLiteralIndexed('ap', 'fuzzy', bad({ maxResults: 1.5 })), /options.*1\.5/],
+      ['unknown caseMatching', (m: NucleoMatcher) => m.score('ap', 'apple', bad({ caseMatching: 'Smart' })), /options.*Smart/],
+      ['unknown normalization', (m: NucleoMatcher) => m.matchPatternIndices('ap', bad({ normalization: 'bogus' })), /options.*bogus/],
+      ['unknown kind', (m: NucleoMatcher) => m.matchLiteral('ap', bad('nope')), /kind.*nope/],
+      ['non-string items', (m: NucleoMatcher) => m.setItems(bad(['mango', 1])), /items/],
+    ])('%s throws a clear error and leaves the matcher usable', (_, call, message) => {
+      const before = matcher.matchPattern('ap')
+      const beforeScore = matcher.score('ap', 'apple')
+
+      expect(() => call(matcher)).toThrow(message)
+
+      expect(matcher.matchPattern('ap')).toEqual(before)
+      expect(matcher.score('ap', 'apple')).toBe(beforeScore)
+    })
+  })
 })
