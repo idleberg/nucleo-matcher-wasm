@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { NucleoMatcher } from '../dist/nucleo_wasm.mjs'
+import { NucleoMatcher, type MatchResult } from '../dist/nucleo_wasm.mjs'
 
 const FRUITS = ['apple', 'apricot', 'banana', 'blueberry', 'cherry', 'grape', 'grapefruit']
 const PATHS = ['src/components/Button.tsx', 'src/utils/helpers.ts', 'tests/index.test.ts']
@@ -42,7 +42,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('returns matches for fuzzy kind (default)', () => {
-      const results = matcher.matchLiteral('ap') as [string, number][]
+      const results = matcher.matchLiteral('ap')
       expect(results.length).toBeGreaterThan(0)
       const items = results.map(([item]) => item)
       expect(items).toContain('apple')
@@ -52,7 +52,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('fuzzy kind returns [item, score] tuples', () => {
-      const results = matcher.matchLiteral('apple') as [string, number][]
+      const results = matcher.matchLiteral('apple')
       expect(results.length).toBeGreaterThan(0)
       const [item, score] = results[0]
       expect(typeof item).toBe('string')
@@ -60,7 +60,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('substring kind only returns items containing the substring', () => {
-      const results = matcher.matchLiteral('erry', 'substring') as [string, number][]
+      const results = matcher.matchLiteral('erry', 'substring')
       const items = results.map(([item]) => item)
       expect(items).toContain('blueberry')
       expect(items).toContain('cherry')
@@ -69,7 +69,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('prefix kind only returns items starting with pattern', () => {
-      const results = matcher.matchLiteral('ap', 'prefix') as [string, number][]
+      const results = matcher.matchLiteral('ap', 'prefix')
       const items = results.map(([item]) => item)
       expect(items).toContain('apple')
       expect(items).toContain('apricot')
@@ -78,7 +78,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('postfix kind only returns items ending with pattern', () => {
-      const results = matcher.matchLiteral('ry', 'postfix') as [string, number][]
+      const results = matcher.matchLiteral('ry', 'postfix')
       const items = results.map(([item]) => item)
       expect(items).toContain('cherry')
       expect(items).toContain('blueberry')
@@ -86,7 +86,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('exact kind only returns exact matches', () => {
-      const results = matcher.matchLiteral('apple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('apple', 'exact')
       const items = results.map(([item]) => item)
       expect(items).toContain('apple')
       expect(items).not.toContain('apricot')
@@ -94,17 +94,17 @@ describe('NucleoMatcher', () => {
     })
 
     test('returns empty array when nothing matches', () => {
-      const results = matcher.matchLiteral('zzz') as [string, number][]
+      const results = matcher.matchLiteral('zzz')
       expect(results).toEqual([])
     })
 
     test('exact kind returns empty array for non-existent item', () => {
-      const results = matcher.matchLiteral('pineapple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('pineapple', 'exact')
       expect(results).toEqual([])
     })
 
     test('results are sorted by score descending', () => {
-      const results = matcher.matchLiteral('grape') as [string, number][]
+      const results = matcher.matchLiteral('grape')
       const scores = results.map(([, score]) => score)
       for (let i = 1; i < scores.length; i++) {
         expect(scores[i - 1]).toBeGreaterThanOrEqual(scores[i])
@@ -122,7 +122,7 @@ describe('NucleoMatcher', () => {
         spaced.free()
       })
 
-      const items = (results: unknown) => (results as [string, number][]).map(([item]) => item)
+      const items = (results: MatchResult[]) => results.map(([item]) => item)
 
       test('exact matches the whole text including the space', () => {
         expect(items(spaced.matchLiteral('foo bar', 'exact'))).toEqual(['foo bar'])
@@ -168,7 +168,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('basic fuzzy match returns [item, score] pairs', () => {
-      const results = matcher.matchPattern('ap') as [string, number][]
+      const results = matcher.matchPattern('ap')
       expect(results.length).toBeGreaterThan(0)
       const [item, score] = results[0]
       expect(typeof item).toBe('string')
@@ -176,7 +176,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('^ prefix syntax matches only items starting with pattern', () => {
-      const results = matcher.matchPattern('^ap') as [string, number][]
+      const results = matcher.matchPattern('^ap')
       const items = results.map(([item]) => item)
       expect(items).toContain('apple')
       expect(items).toContain('apricot')
@@ -184,7 +184,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('$ postfix syntax matches only items ending with pattern', () => {
-      const results = matcher.matchPattern('ry$') as [string, number][]
+      const results = matcher.matchPattern('ry$')
       const items = results.map(([item]) => item)
       expect(items).toContain('cherry')
       expect(items).toContain('blueberry')
@@ -192,7 +192,7 @@ describe('NucleoMatcher', () => {
     })
 
     test("' quote forces substring match", () => {
-      const results = matcher.matchPattern("'erry") as [string, number][]
+      const results = matcher.matchPattern("'erry")
       const items = results.map(([item]) => item)
       expect(items).toContain('blueberry')
       expect(items).toContain('cherry')
@@ -200,20 +200,20 @@ describe('NucleoMatcher', () => {
     })
 
     test('! negation excludes matching items', () => {
-      const all = matcher.matchPattern('') as [string, number][]
-      const negated = matcher.matchPattern('!apple') as [string, number][]
+      const all = matcher.matchPattern('')
+      const negated = matcher.matchPattern('!apple')
       const negatedItems = negated.map(([item]) => item)
       expect(negatedItems).not.toContain('apple')
       expect(negated.length).toBeLessThan(all.length)
     })
 
     test('returns empty array when nothing matches', () => {
-      const results = matcher.matchPattern('^zzz') as [string, number][]
+      const results = matcher.matchPattern('^zzz')
       expect(results).toEqual([])
     })
 
     test('results are sorted by score descending', () => {
-      const results = matcher.matchPattern('ap') as [string, number][]
+      const results = matcher.matchPattern('ap')
       const scores = results.map(([, score]) => score)
       for (let i = 1; i < scores.length; i++) {
         expect(scores[i - 1]).toBeGreaterThanOrEqual(scores[i])
@@ -233,7 +233,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('returns [item, score, indices] triples', () => {
-      const results = matcher.matchLiteralIndices('apple', 'exact') as [string, number, number[]][]
+      const results = matcher.matchLiteralIndices('apple', 'exact')
       expect(results.length).toBeGreaterThan(0)
       const [item, score, indices] = results[0]
       expect(typeof item).toBe('string')
@@ -242,7 +242,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('indices are within bounds of the matched item', () => {
-      const results = matcher.matchLiteralIndices('ap') as [string, number, number[]][]
+      const results = matcher.matchLiteralIndices('ap')
       for (const [item, , indices] of results) {
         for (const idx of indices) {
           expect(idx).toBeGreaterThanOrEqual(0)
@@ -252,8 +252,8 @@ describe('NucleoMatcher', () => {
     })
 
     test('returns same items and scores as matchLiteral', () => {
-      const plain = matcher.matchLiteral('ap') as [string, number][]
-      const withIndices = matcher.matchLiteralIndices('ap') as [string, number, number[]][]
+      const plain = matcher.matchLiteral('ap')
+      const withIndices = matcher.matchLiteralIndices('ap')
       expect(withIndices.map(([i, s]) => [i, s])).toEqual(plain)
     })
 
@@ -275,7 +275,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('returns [item, score, indices] triples', () => {
-      const results = matcher.matchPatternIndices('apple') as [string, number, number[]][]
+      const results = matcher.matchPatternIndices('apple')
       expect(results.length).toBeGreaterThan(0)
       const [item, score, indices] = results[0]
       expect(typeof item).toBe('string')
@@ -284,7 +284,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('indices are within bounds of the matched item', () => {
-      const results = matcher.matchPatternIndices('ap') as [string, number, number[]][]
+      const results = matcher.matchPatternIndices('ap')
       for (const [item, , indices] of results) {
         for (const idx of indices) {
           expect(idx).toBeGreaterThanOrEqual(0)
@@ -294,8 +294,8 @@ describe('NucleoMatcher', () => {
     })
 
     test('returns same items and scores as matchPattern', () => {
-      const plain = matcher.matchPattern('ap') as [string, number][]
-      const withIndices = matcher.matchPatternIndices('ap') as [string, number, number[]][]
+      const plain = matcher.matchPattern('ap')
+      const withIndices = matcher.matchPatternIndices('ap')
       expect(withIndices.map(([i, s]) => [i, s])).toEqual(plain)
     })
 
@@ -308,8 +308,8 @@ describe('NucleoMatcher', () => {
   describe('highlight indices are UTF-16 positions', () => {
     const indicesOf = (item: string, needle: string) => {
       const matcher = new NucleoMatcher([item])
-      const pattern = matcher.matchPatternIndices(needle) as [string, number, number[]][]
-      const literal = matcher.matchLiteralIndices(needle) as [string, number, number[]][]
+      const pattern = matcher.matchPatternIndices(needle)
+      const literal = matcher.matchLiteralIndices(needle)
       matcher.free()
       expect(literal[0][2]).toEqual(pattern[0][2])
       return pattern[0][2]
@@ -358,15 +358,15 @@ describe('NucleoMatcher', () => {
     })
 
     test('exact match scores higher than fuzzy partial match', () => {
-      const exact = matcher.score('apple', 'apple') as number
-      const partial = matcher.score('apple', 'pineapple') as number
-      expect(exact).toBeGreaterThan(partial)
+      const exact = matcher.score('apple', 'apple')
+      const partial = matcher.score('apple', 'pineapple')
+      expect(exact).toBeGreaterThan(partial!)
     })
 
     test('works independently of stored items', () => {
       const matcherWithItems = new NucleoMatcher(FRUITS)
-      const scoreA = matcher.score('grape', 'grape') as number
-      const scoreB = matcherWithItems.score('grape', 'grape') as number
+      const scoreA = matcher.score('grape', 'grape')
+      const scoreB = matcherWithItems.score('grape', 'grape')
       expect(scoreA).toBe(scoreB)
       matcherWithItems.free()
     })
@@ -385,19 +385,19 @@ describe('NucleoMatcher', () => {
 
     test('replaces stored items', () => {
       matcher.setItems(['mango', 'melon', 'papaya'])
-      const results = matcher.matchLiteral('mango', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('mango', 'exact')
       expect(results.map(([item]) => item)).toContain('mango')
     })
 
     test('old items are no longer returned after setItems', () => {
       matcher.setItems(['mango', 'melon', 'papaya'])
-      const results = matcher.matchLiteral('apple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('apple', 'exact')
       expect(results).toEqual([])
     })
 
     test('can set an empty list', () => {
       matcher.setItems([])
-      const results = matcher.matchLiteral('apple') as [string, number][]
+      const results = matcher.matchLiteral('apple')
       expect(results).toEqual([])
     })
   })
@@ -405,42 +405,42 @@ describe('NucleoMatcher', () => {
   describe('caseMatching option', () => {
     test('ignore: matches regardless of case (default)', () => {
       const matcher = new NucleoMatcher(FRUITS, { caseMatching: 'ignore' })
-      const lower = matcher.matchLiteral('Apple', 'exact') as [string, number][]
+      const lower = matcher.matchLiteral('Apple', 'exact')
       expect(lower.map(([item]) => item)).toContain('apple')
       matcher.free()
     })
 
     test('respect: uppercase pattern does not match lowercase item', () => {
       const matcher = new NucleoMatcher(FRUITS, { caseMatching: 'respect' })
-      const results = matcher.matchLiteral('Apple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('Apple', 'exact')
       expect(results.map(([item]) => item)).not.toContain('apple')
       matcher.free()
     })
 
     test('respect: lowercase pattern matches lowercase item', () => {
       const matcher = new NucleoMatcher(FRUITS, { caseMatching: 'respect' })
-      const results = matcher.matchLiteral('apple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('apple', 'exact')
       expect(results.map(([item]) => item)).toContain('apple')
       matcher.free()
     })
 
     test('smart: uppercase pattern is case-sensitive', () => {
       const matcher = new NucleoMatcher(FRUITS, { caseMatching: 'smart' })
-      const results = matcher.matchLiteral('Apple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('Apple', 'exact')
       expect(results.map(([item]) => item)).not.toContain('apple')
       matcher.free()
     })
 
     test('smart: lowercase pattern is case-insensitive', () => {
       const matcher = new NucleoMatcher(['Apple', 'APPLE', 'apple'], { caseMatching: 'smart' })
-      const results = matcher.matchLiteral('apple', 'exact') as [string, number][]
+      const results = matcher.matchLiteral('apple', 'exact')
       expect(results.length).toBe(3)
       matcher.free()
     })
 
     test('per-call caseMatching overrides constructor default', () => {
       const matcher = new NucleoMatcher(FRUITS, { caseMatching: 'respect' })
-      const results = matcher.matchLiteral('Apple', 'exact', { caseMatching: 'ignore', normalization: undefined }) as [string, number][]
+      const results = matcher.matchLiteral('Apple', 'exact', { caseMatching: 'ignore', normalization: undefined })
       expect(results.map(([item]) => item)).toContain('apple')
       matcher.free()
     })
@@ -449,7 +449,7 @@ describe('NucleoMatcher', () => {
   describe('matchPaths option', () => {
     test('treats path separators as word boundaries', () => {
       const matcher = new NucleoMatcher(PATHS, { matchPaths: true })
-      const results = matcher.matchLiteral('Button') as [string, number][]
+      const results = matcher.matchLiteral('Button')
       const items = results.map(([item]) => item)
       expect(items).toContain('src/components/Button.tsx')
       matcher.free()
@@ -466,7 +466,7 @@ describe('NucleoMatcher', () => {
 
     test('single-character pattern works', () => {
       const matcher = new NucleoMatcher(FRUITS)
-      const results = matcher.matchLiteral('a') as [string, number][]
+      const results = matcher.matchLiteral('a')
       expect(results.length).toBeGreaterThan(0)
       matcher.free()
     })
@@ -474,7 +474,7 @@ describe('NucleoMatcher', () => {
     test('handles unicode items', () => {
       const items = ['café', 'naïve', 'résumé', 'plain']
       const matcher = new NucleoMatcher(items)
-      const results = matcher.matchLiteral('cafe') as [string, number][]
+      const results = matcher.matchLiteral('cafe')
       expect(results.length).toBeGreaterThan(0)
       matcher.free()
     })
@@ -482,8 +482,8 @@ describe('NucleoMatcher', () => {
     test('substring matches at the very end of non-ASCII items', () => {
       const items = ['éabc', '😀abc', 'ä abc', 'abcé', 'ab']
       const matcher = new NucleoMatcher(items)
-      const literal = (matcher.matchLiteral('abc', 'substring') as [string, number][]).map(([item]) => item)
-      const pattern = (matcher.matchPattern("'abc") as [string, number][]).map(([item]) => item)
+      const literal = matcher.matchLiteral('abc', 'substring').map(([item]) => item)
+      const pattern = matcher.matchPattern("'abc").map(([item]) => item)
       matcher.free()
       for (const found of [literal, pattern]) {
         expect(found.sort()).toEqual(['éabc', '😀abc', 'ä abc', 'abcé'].sort())
@@ -511,7 +511,7 @@ describe('NucleoMatcher', () => {
 
     test('matchLiteral caps to top K in score-descending order', () => {
       const k = 2
-      const capped = matcher.matchLiteral('ap', undefined, { maxResults: k }) as [string, number][]
+      const capped = matcher.matchLiteral('ap', undefined, { maxResults: k })
       expect(capped.length).toBe(k)
       for (let i = 1; i < capped.length; i++) {
         expect(capped[i - 1][1]).toBeGreaterThanOrEqual(capped[i][1])
@@ -519,21 +519,21 @@ describe('NucleoMatcher', () => {
     })
 
     test('matchLiteral top-K equals prefix of unbounded result', () => {
-      const full = matcher.matchLiteral('ap') as [string, number][]
+      const full = matcher.matchLiteral('ap')
       const k = Math.min(2, full.length)
-      const capped = matcher.matchLiteral('ap', undefined, { maxResults: k }) as [string, number][]
+      const capped = matcher.matchLiteral('ap', undefined, { maxResults: k })
       const cappedScores = capped.map(([, s]) => s).sort((a, b) => b - a)
       const fullTopScores = full.slice(0, k).map(([, s]) => s).sort((a, b) => b - a)
       expect(cappedScores).toEqual(fullTopScores)
     })
 
     test('matchPattern caps to top K', () => {
-      const capped = matcher.matchPattern('ap', { maxResults: 1 }) as [string, number][]
+      const capped = matcher.matchPattern('ap', { maxResults: 1 })
       expect(capped.length).toBe(1)
     })
 
     test('matchPatternIndices caps to top K', () => {
-      const capped = matcher.matchPatternIndices('ap', { maxResults: 2 }) as [string, number, number[]][]
+      const capped = matcher.matchPatternIndices('ap', { maxResults: 2 })
       expect(capped.length).toBe(2)
       for (let i = 1; i < capped.length; i++) {
         expect(capped[i - 1][1]).toBeGreaterThanOrEqual(capped[i][1])
@@ -541,24 +541,24 @@ describe('NucleoMatcher', () => {
     })
 
     test('matchLiteralIndices caps to top K', () => {
-      const capped = matcher.matchLiteralIndices('ap', undefined, { maxResults: 2 }) as [string, number, number[]][]
+      const capped = matcher.matchLiteralIndices('ap', undefined, { maxResults: 2 })
       expect(capped.length).toBe(2)
     })
 
     test('maxResults: 0 returns empty array', () => {
-      const results = matcher.matchLiteral('ap', undefined, { maxResults: 0 }) as [string, number][]
+      const results = matcher.matchLiteral('ap', undefined, { maxResults: 0 })
       expect(results).toEqual([])
     })
 
     test('maxResults greater than haystack returns full result', () => {
-      const full = matcher.matchLiteral('ap') as [string, number][]
-      const capped = matcher.matchLiteral('ap', undefined, { maxResults: 999 }) as [string, number][]
+      const full = matcher.matchLiteral('ap')
+      const capped = matcher.matchLiteral('ap', undefined, { maxResults: 999 })
       expect(capped.length).toBe(full.length)
     })
 
     test('empty pattern with maxResults returns first K items with score 0', () => {
       const k = 3
-      const capped = matcher.matchPattern('', { maxResults: k }) as [string, number][]
+      const capped = matcher.matchPattern('', { maxResults: k })
       expect(capped.length).toBe(k)
       expect(capped.map(([item]) => item)).toEqual(FRUITS.slice(0, k))
       expect(capped.every(([, s]) => s === 0)).toBe(true)
@@ -569,7 +569,7 @@ describe('NucleoMatcher', () => {
     test('orders tied scores by input index', () => {
       const items = ['a/x', 'b/x', 'c/x']
       const matcher = new NucleoMatcher(items)
-      const { indices, scores } = matcher.matchPatternIndexed('x') as { indices: Uint32Array; scores: Uint32Array }
+      const { indices, scores } = matcher.matchPatternIndexed('x')
       expect(new Set(scores).size).toBe(1)
       expect([...indices]).toEqual([0, 1, 2])
       matcher.free()
@@ -578,7 +578,7 @@ describe('NucleoMatcher', () => {
     test('matchPattern returns tied items in input order', () => {
       const items = ['a/x', 'b/x', 'c/x']
       const matcher = new NucleoMatcher(items)
-      const results = matcher.matchPattern('x') as [string, number][]
+      const results = matcher.matchPattern('x')
       const resultItems = results.map(([item]) => item)
       expect(resultItems).toEqual(['a/x', 'b/x', 'c/x'])
       matcher.free()
@@ -587,7 +587,7 @@ describe('NucleoMatcher', () => {
     test('matchLiteral returns tied items in input order', () => {
       const items = ['a/x', 'b/x', 'c/x']
       const matcher = new NucleoMatcher(items)
-      const results = matcher.matchLiteral('x') as [string, number][]
+      const results = matcher.matchLiteral('x')
       const resultItems = results.map(([item]) => item)
       expect(resultItems).toEqual(['a/x', 'b/x', 'c/x'])
       matcher.free()
@@ -596,7 +596,7 @@ describe('NucleoMatcher', () => {
     test('matchPatternIndices returns tied items in input order', () => {
       const items = ['a/x', 'b/x', 'c/x']
       const matcher = new NucleoMatcher(items)
-      const results = matcher.matchPatternIndices('x') as [string, number, number[]][]
+      const results = matcher.matchPatternIndices('x')
       const resultItems = results.map(([item]) => item)
       expect(resultItems).toEqual(['a/x', 'b/x', 'c/x'])
       matcher.free()
@@ -615,7 +615,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('matchPatternIndexed returns Uint32Array indices + scores', () => {
-      const result = matcher.matchPatternIndexed('ap') as { indices: Uint32Array; scores: Uint32Array }
+      const result = matcher.matchPatternIndexed('ap')
       expect(result.indices).toBeInstanceOf(Uint32Array)
       expect(result.scores).toBeInstanceOf(Uint32Array)
       expect(result.indices.length).toBe(result.scores.length)
@@ -623,8 +623,8 @@ describe('NucleoMatcher', () => {
     })
 
     test('matchPatternIndexed indices map back to FRUITS items matching matchPattern', () => {
-      const indexed = matcher.matchPatternIndexed('ap') as { indices: Uint32Array; scores: Uint32Array }
-      const reference = matcher.matchPattern('ap') as [string, number][]
+      const indexed = matcher.matchPatternIndexed('ap')
+      const reference = matcher.matchPattern('ap')
       const indexedItems = Array.from(indexed.indices).map((i) => FRUITS[i])
       const indexedScores = Array.from(indexed.scores)
       expect(indexedItems).toEqual(reference.map(([item]) => item))
@@ -632,7 +632,7 @@ describe('NucleoMatcher', () => {
     })
 
     test('matchLiteralIndexed honors AtomKind', () => {
-      const result = matcher.matchLiteralIndexed('ap', 'prefix') as { indices: Uint32Array; scores: Uint32Array }
+      const result = matcher.matchLiteralIndexed('ap', 'prefix')
       const items = Array.from(result.indices).map((i) => FRUITS[i])
       expect(items).toContain('apple')
       expect(items).toContain('apricot')
@@ -640,13 +640,13 @@ describe('NucleoMatcher', () => {
     })
 
     test('matchPatternIndexed honors maxResults', () => {
-      const result = matcher.matchPatternIndexed('ap', { maxResults: 2 }) as { indices: Uint32Array; scores: Uint32Array }
+      const result = matcher.matchPatternIndexed('ap', { maxResults: 2 })
       expect(result.indices.length).toBe(2)
       expect(result.scores.length).toBe(2)
     })
 
     test('matchLiteralIndexed returns empty typed arrays when nothing matches', () => {
-      const result = matcher.matchLiteralIndexed('zzz') as { indices: Uint32Array; scores: Uint32Array }
+      const result = matcher.matchLiteralIndexed('zzz')
       expect(result.indices.length).toBe(0)
       expect(result.scores.length).toBe(0)
     })

@@ -224,7 +224,7 @@ impl NucleoMatcher {
 
 	/// Match a pattern (with fzf-like syntax: `^`, `$`, `'`, `!`) against stored items.
 	/// Returns `[item, score]` pairs sorted by score.
-	#[wasm_bindgen(js_name = "matchPattern")]
+	#[wasm_bindgen(js_name = "matchPattern", unchecked_return_type = "MatchResult[]")]
 	pub fn match_pattern(
 		&mut self,
 		pattern: js_sys::JsString,
@@ -240,7 +240,7 @@ impl NucleoMatcher {
 	/// Match a literal pattern against stored items using the specified matching kind.
 	/// The whole pattern is one needle: no fzf syntax, no splitting on spaces,
 	/// no `\` escapes. Use `matchPattern` for word-based search.
-	#[wasm_bindgen(js_name = "matchLiteral")]
+	#[wasm_bindgen(js_name = "matchLiteral", unchecked_return_type = "MatchResult[]")]
 	pub fn match_literal(
 		&mut self,
 		pattern: js_sys::JsString,
@@ -257,7 +257,7 @@ impl NucleoMatcher {
 	/// Match a pattern (with fzf-like syntax) and return parallel typed arrays of
 	/// haystack indices + scores. Skips copying matched strings across the WASM
 	/// boundary — the caller looks up `items[indices[i]]` on the JS side.
-	#[wasm_bindgen(js_name = "matchPatternIndexed")]
+	#[wasm_bindgen(js_name = "matchPatternIndexed", unchecked_return_type = "IndexedMatchResult")]
 	pub fn match_pattern_indexed(
 		&mut self,
 		pattern: js_sys::JsString,
@@ -274,7 +274,7 @@ impl NucleoMatcher {
 
 	/// Match a literal pattern and return parallel typed arrays of haystack
 	/// indices + scores. See `matchPatternIndexed` for the marshaling rationale.
-	#[wasm_bindgen(js_name = "matchLiteralIndexed")]
+	#[wasm_bindgen(js_name = "matchLiteralIndexed", unchecked_return_type = "IndexedMatchResult")]
 	pub fn match_literal_indexed(
 		&mut self,
 		pattern: js_sys::JsString,
@@ -292,7 +292,7 @@ impl NucleoMatcher {
 
 	/// Match a pattern (with fzf-like syntax) and return match indices for highlighting.
 	/// Returns `[item, score, indices[]]` triples sorted by score.
-	#[wasm_bindgen(js_name = "matchPatternIndices")]
+	#[wasm_bindgen(js_name = "matchPatternIndices", unchecked_return_type = "MatchResultWithIndices[]")]
 	pub fn match_pattern_indices(
 		&mut self,
 		pattern: js_sys::JsString,
@@ -309,7 +309,7 @@ impl NucleoMatcher {
 	}
 
 	/// Match a literal pattern and return match indices for highlighting.
-	#[wasm_bindgen(js_name = "matchLiteralIndices")]
+	#[wasm_bindgen(js_name = "matchLiteralIndices", unchecked_return_type = "MatchResultWithIndices[]")]
 	pub fn match_literal_indices(
 		&mut self,
 		pattern: js_sys::JsString,
@@ -334,15 +334,12 @@ impl NucleoMatcher {
 		pattern: js_sys::JsString,
 		haystack: js_sys::JsString,
 		options: Option<JsMatchOptions>,
-	) -> Result<JsValue, JsError> {
+	) -> Result<Option<u32>, JsError> {
 		let haystack: String = parse_arg("haystack", haystack.into())?;
 		let p = self.prepare(pattern, None, options)?;
 		let mut buf = Vec::new();
 		let haystack_utf32 = Utf32Str::new(&haystack, &mut buf);
-		Ok(match p.pattern.score(haystack_utf32, p.matcher) {
-			Some(score) => JsValue::from_f64(score as f64),
-			None => JsValue::UNDEFINED,
-		})
+		Ok(p.pattern.score(haystack_utf32, p.matcher))
 	}
 }
 

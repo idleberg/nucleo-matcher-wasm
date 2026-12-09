@@ -48,10 +48,10 @@ Match with fzf-like syntax (`^` prefix, `$` postfix, `'` substring, `!` negation
 
 ```typescript
 nucleo.matchPattern('header');
-// → [['src/components/Header.svelte', 168]]
+// → [['src/components/Header.svelte', 159]]
 
 nucleo.matchPattern('^src comp');
-// → [['src/components/Header.svelte', 168]]
+// → [['src/components/Header.svelte', 197]]
 ```
 
 #### matchLiteral
@@ -79,7 +79,21 @@ Same as above but also returns matched character indices (for highlighting). Ind
 
 ```typescript
 nucleo.matchPatternIndices('header');
-// → [['src/components/Header.svelte', 168, [15, 16, 17, 18, 19, 20]]]
+// → [['src/components/Header.svelte', 159, [15, 16, 17, 18, 19, 20]]]
+```
+
+#### matchPatternIndexed
+
+Usage: `matchPatternIndexed(pattern, options?)` / `matchLiteralIndexed(pattern, kind?, options?)`
+
+Same matching as above, but returns the positions of the matched items in the item list instead of the items themselves, as two parallel `Uint32Array`s sorted by score. No strings cross the WebAssembly boundary, which makes this the fastest way to match large lists:
+
+```typescript
+const { indices, scores } = nucleo.matchPatternIndexed('header');
+// → { indices: Uint32Array [0], scores: Uint32Array [159] }
+
+items[indices[0]];
+// → 'src/components/Header.svelte'
 ```
 
 #### setItems
@@ -96,7 +110,7 @@ Score a single string without pre-loading items:
 
 ```typescript
 nucleo.score('hlp', 'helpers.ts');
-// → 96
+// → 69
 
 nucleo.score('xyz', 'helpers.ts');
 // → undefined
