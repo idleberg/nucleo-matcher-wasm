@@ -8,6 +8,9 @@ Fast fuzzy finder, powered by [`nucleo-matcher`](https://crates.io/crates/nucleo
 
 > `nucleo` is a highly performant fuzzy matcher written in rust. It aims to fill the same use case as `fzf` and `skim`. Compared to `fzf`, `nucleo` has a significantly faster matching algorithm. It is used in the [helix-editor](https://github.com/helix-editor/helix) and therefore has a large user base with lots of real world testing. The core matcher implementation is considered complete and is unlikely to see major changes
 
+> [!TIP]
+> Only targeting Node.js (≥ 22) or Electron? Use the sister package [`nucleo-matcher-napi`](https://www.npmjs.com/package/nucleo-matcher-napi) instead. It runs natively rather than in WebAssembly, can match asynchronously across multiple threads without blocking the event loop, and can return results as typed arrays so that no strings cross the boundary. Prebuilt binaries ship for each platform, so it needs no compiler. Stick with `nucleo-matcher-wasm` for browsers, older Node.js versions, or anywhere else a native addon can't load.
+
 ## Installation
 
 ```sh
