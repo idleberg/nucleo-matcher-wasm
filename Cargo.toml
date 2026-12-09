@@ -24,6 +24,5 @@ js-sys = "0.3"
 # Return to a crates.io release once one ships with it.
 nucleo-matcher = { git = "https://github.com/SebTardif/nucleo", rev = "3b4e47e422f7fafd9fd82549d9da17f9b1d27159" }
 serde = { version = "1", features = ["derive"] }
-serde-wasm-bindgen = "0.6"
 tsify-next = { version = "0.5", default-features = false, features = ["js"] }
 unicode-segmentation = "1.10"

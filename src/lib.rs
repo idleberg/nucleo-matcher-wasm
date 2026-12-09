@@ -72,19 +72,15 @@ impl From<AtomKind> for nucleo_matcher::pattern::AtomKind {
 
 #[derive(Tsify, Serialize, Deserialize, Default)]
 #[tsify(into_wasm_abi, from_wasm_abi)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct MatcherOptions {
 	/// Treat `/` and `\` as word boundaries (default: false)
-	#[serde(default)]
 	pub match_paths: bool,
 	/// Boost matches near the start of the haystack (default: false)
-	#[serde(default)]
 	pub prefer_prefix: bool,
 	/// Case sensitivity mode (default: "ignore")
-	#[serde(default)]
 	pub case_matching: CaseMatching,
 	/// Unicode normalization mode (default: "smart")
-	#[serde(default)]
 	pub normalization: Normalization,
 }
 
@@ -124,7 +120,7 @@ extern "C" {
 }
 
 fn parse_arg<T: serde::de::DeserializeOwned>(what: &str, value: JsValue) -> Result<T, JsError> {
-	serde_wasm_bindgen::from_value(value).map_err(|e| {
+	tsify_next::serde_wasm_bindgen::from_value(value).map_err(|e| {
 		let msg = JsValue::from(e).unchecked_into::<js_sys::Error>().message();
 		JsError::new(&format!("invalid {what}: {msg}"))
 	})

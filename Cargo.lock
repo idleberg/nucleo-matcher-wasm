@@ -71,7 +71,6 @@ dependencies = [
  "js-sys",
  "nucleo-matcher",
  "serde",
- "serde-wasm-bindgen",
  "tsify-next",
  "unicode-segmentation",
  "wasm-bindgen",
