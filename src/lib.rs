@@ -468,12 +468,13 @@ fn score_all(
 	}
 }
 
-/// nucleo indexes a non-ASCII item by grapheme (`chars::graphemes`); JS indexes
-/// strings by UTF-16 unit. ASCII items are stored byte for byte, so they pass through.
+/// nucleo indexes an item by grapheme (`chars::graphemes`); JS indexes strings by
+/// UTF-16 unit. ASCII items without `\r\n` are stored byte for byte, so they pass
+/// through (mirrors nucleo's private `has_ascii_graphemes`).
 /// Relies on nucleo's default `unicode-segmentation` feature: without it nucleo
 /// indexes by `char` and these offsets are wrong.
 fn to_utf16_indices(item: &str, mut idxs: Vec<u32>) -> Vec<u32> {
-	if !item.is_ascii() {
+	if !item.is_ascii() || item.contains("\r\n") {
 		let starts: Vec<u32> = item
 			.graphemes(true)
 			.scan(0, |pos, g| {
