@@ -479,6 +479,17 @@ describe('NucleoMatcher', () => {
       matcher.free()
     })
 
+    test('substring matches at the very end of non-ASCII items', () => {
+      const items = ['éabc', '😀abc', 'ä abc', 'abcé', 'ab']
+      const matcher = new NucleoMatcher(items)
+      const literal = (matcher.matchLiteral('abc', 'substring') as [string, number][]).map(([item]) => item)
+      const pattern = (matcher.matchPattern("'abc") as [string, number][]).map(([item]) => item)
+      matcher.free()
+      for (const found of [literal, pattern]) {
+        expect(found.sort()).toEqual(['éabc', '😀abc', 'ä abc', 'abcé'].sort())
+      }
+    })
+
     test('Symbol.dispose frees the matcher', () => {
       expect(() => {
         const matcher = new NucleoMatcher(FRUITS)
