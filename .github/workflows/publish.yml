@@ -49,7 +49,12 @@ jobs:
       - name: Build WASM package
         run: mise run build
 
+      - name: Run tests
+        run: pnpm test
+
+      # dist/ is built and tested above. --ignore-scripts skips prepack's rebuild so npm ships the tested bytes;
+      # it skips every other lifecycle script too
       - name: Publish to npm
-        run: npm publish --access public
+        run: npm publish --access public --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
