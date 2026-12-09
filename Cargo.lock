@@ -74,6 +74,7 @@ dependencies = [
  "serde",
  "serde-wasm-bindgen",
  "tsify-next",
+ "unicode-segmentation",
  "wasm-bindgen",
 ]
 

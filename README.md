@@ -75,7 +75,7 @@ nucleo.matchLiteral('test/', 'prefix');
 
 Usage: `matchPatternIndices(pattern, options?)` / `matchLiteralIndices(pattern, kind?, options?)`
 
-Same as above but also returns matched character indices (for highlighting):
+Same as above but also returns matched character indices (for highlighting). Indices are UTF-16 positions, so they work directly with JS string methods such as `item[i]` and `item.slice(i)`:
 
 ```typescript
 nucleo.matchPatternIndices('header');

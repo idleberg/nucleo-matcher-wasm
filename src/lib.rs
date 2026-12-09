@@ -5,6 +5,7 @@ use nucleo_matcher::pattern::{Atom, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str, Utf32String};
 use serde::{Deserialize, Serialize};
 use tsify_next::Tsify;
+use unicode_segmentation::UnicodeSegmentation;
 use wasm_bindgen::prelude::*;
 
 #[derive(Tsify, Serialize, Deserialize, Default, Clone, Copy)]
@@ -470,6 +471,27 @@ fn score_all(
 	}
 }
 
+/// nucleo indexes a non-ASCII item by grapheme (`chars::graphemes`); JS indexes
+/// strings by UTF-16 unit. ASCII items are stored byte for byte, so they pass through.
+/// Relies on nucleo's default `unicode-segmentation` feature: without it nucleo
+/// indexes by `char` and these offsets are wrong.
+fn to_utf16_indices(item: &str, mut idxs: Vec<u32>) -> Vec<u32> {
+	if !item.is_ascii() {
+		let starts: Vec<u32> = item
+			.graphemes(true)
+			.scan(0, |pos, g| {
+				let start = *pos;
+				*pos += g.encode_utf16().count() as u32;
+				Some(start)
+			})
+			.collect();
+		for i in &mut idxs {
+			*i = starts[*i as usize];
+		}
+	}
+	idxs
+}
+
 fn match_with_indices(
 	pat: &Pattern,
 	items: &[String],
@@ -518,7 +540,7 @@ fn match_with_indices(
 		triple.push(&JsValue::from_str(&items[idx]));
 		triple.push(&JsValue::from_f64(score as f64));
 		let js_indices = js_sys::Array::new();
-		for i in idxs {
+		for i in to_utf16_indices(&items[idx], idxs) {
 			js_indices.push(&JsValue::from_f64(i as f64));
 		}
 		triple.push(&js_indices);
