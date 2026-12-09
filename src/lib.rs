@@ -226,7 +226,7 @@ impl NucleoMatcher {
 	#[wasm_bindgen(js_name = "matchPattern")]
 	pub fn match_pattern(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
 		let p = self.prepare(pattern, None, options)?;
@@ -241,7 +241,7 @@ impl NucleoMatcher {
 	#[wasm_bindgen(js_name = "matchLiteral")]
 	pub fn match_literal(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		kind: Option<JsAtomKind>,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
@@ -258,7 +258,7 @@ impl NucleoMatcher {
 	#[wasm_bindgen(js_name = "matchPatternIndexed")]
 	pub fn match_pattern_indexed(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
 		let p = self.prepare(pattern, None, options)?;
@@ -275,7 +275,7 @@ impl NucleoMatcher {
 	#[wasm_bindgen(js_name = "matchLiteralIndexed")]
 	pub fn match_literal_indexed(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		kind: Option<JsAtomKind>,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
@@ -293,7 +293,7 @@ impl NucleoMatcher {
 	#[wasm_bindgen(js_name = "matchPatternIndices")]
 	pub fn match_pattern_indices(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
 		let p = self.prepare(pattern, None, options)?;
@@ -310,7 +310,7 @@ impl NucleoMatcher {
 	#[wasm_bindgen(js_name = "matchLiteralIndices")]
 	pub fn match_literal_indices(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		kind: Option<JsAtomKind>,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
@@ -329,13 +329,14 @@ impl NucleoMatcher {
 	#[wasm_bindgen]
 	pub fn score(
 		&mut self,
-		pattern: &str,
-		haystack: &str,
+		pattern: js_sys::JsString,
+		haystack: js_sys::JsString,
 		options: Option<JsMatchOptions>,
 	) -> Result<JsValue, JsError> {
+		let haystack: String = parse_arg("haystack", haystack.into())?;
 		let p = self.prepare(pattern, None, options)?;
 		let mut buf = Vec::new();
-		let haystack_utf32 = Utf32Str::new(haystack, &mut buf);
+		let haystack_utf32 = Utf32Str::new(&haystack, &mut buf);
 		Ok(match p.pattern.score(haystack_utf32, p.matcher) {
 			Some(score) => JsValue::from_f64(score as f64),
 			None => JsValue::UNDEFINED,
@@ -350,10 +351,11 @@ impl NucleoMatcher {
 	/// fields the match methods need, borrowed separately.
 	fn prepare(
 		&mut self,
-		pattern: &str,
+		pattern: js_sys::JsString,
 		literal: Option<Option<JsAtomKind>>,
 		options: Option<JsMatchOptions>,
 	) -> Result<Prepared<'_>, JsError> {
+		let pattern: String = parse_arg("pattern", pattern.into())?;
 		let options: Option<MatchOptions> = parse_arg("options", options.into())?;
 		let opts = options.as_ref();
 		let cm = opts
@@ -366,7 +368,7 @@ impl NucleoMatcher {
 			.map(|kind| parse_arg::<Option<AtomKind>>("kind", kind.into()))
 			.transpose()?
 			.map(|kind| kind.unwrap_or_default().into());
-		self.ensure_pattern(pattern, cm, norm, atom_kind);
+		self.ensure_pattern(&pattern, cm, norm, atom_kind);
 		Ok(Prepared {
 			pattern: &self.cache.as_ref().unwrap().pattern,
 			items: &self.items,
