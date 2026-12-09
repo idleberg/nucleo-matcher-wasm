@@ -252,14 +252,17 @@ cargo install wasm-pack
 
 #### Node.js
 
-Node.js ≥ 18 is required for running the playground scripts and publishing to npm.
+Node.js ≥ 22.18 is required for building, running the playground scripts and publishing to npm.
 
 ### Building
 
-Build the WASM package targeting Node.js:
+Install the toolchain and dependencies, build the ESM and CommonJS packages, then run the tests:
 
 ```sh
+mise install
+pnpm install
 mise run build
+pnpm test
 ```
 
 ## License

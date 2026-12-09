@@ -14,9 +14,6 @@ importers:
       vitest:
         specifier: ^4.1.10
         version: 4.1.10(vite@7.3.2)
-      zx:
-        specifier: 8.8.5
-        version: 8.8.5
 
   benchmark:
     devDependencies:
@@ -646,11 +643,6 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
-  zx@8.8.5:
-    resolution: {integrity: sha512-SNgDF5L0gfN7FwVOdEFguY3orU5AkfFZm9B5YSHog/UDHv+lvmd82ZAsOenOkQixigwH2+yyH198AwNdKhj+RA==}
-    engines: {node: '>= 12.17.0'}
-    hasBin: true
-
 snapshots:
 
   '@esbuild/aix-ppc64@0.27.7':
@@ -1068,5 +1060,3 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
-
-  zx@8.8.5: {}
