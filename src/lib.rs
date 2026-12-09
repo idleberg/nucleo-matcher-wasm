@@ -133,6 +133,14 @@ fn scored_to_indexed_js(scored: &[(usize, u32)]) -> JsValue {
 	obj.into()
 }
 
+struct Prepared<'a> {
+	pattern: &'a Pattern,
+	items: &'a [String],
+	haystacks: &'a [Utf32String],
+	matcher: &'a mut Matcher,
+	max: Option<usize>,
+}
+
 struct PatternCache {
 	text: String,
 	case_matching: nucleo_matcher::pattern::CaseMatching,
@@ -195,12 +203,11 @@ impl NucleoMatcher {
 	/// Returns `[item, score]` pairs sorted by score.
 	#[wasm_bindgen(js_name = "matchPattern")]
 	pub fn match_pattern(&mut self, pattern: &str, options: Option<MatchOptions>) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		let max = max_results(&options);
-		self.ensure_pattern(pattern, cm, norm, None);
-		let pat = &self.cache.as_ref().unwrap().pattern;
-		let scored = score_all(pat, &self.haystacks, &mut self.matcher, max);
-		scored_to_js(&self.items, &scored)
+		let p = self.prepare(pattern, None, &options);
+		scored_to_js(
+			p.items,
+			&score_all(p.pattern, p.haystacks, p.matcher, p.max),
+		)
 	}
 
 	/// Match a literal pattern against stored items using the specified matching kind.
@@ -212,13 +219,11 @@ impl NucleoMatcher {
 		kind: Option<AtomKind>,
 		options: Option<MatchOptions>,
 	) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		let max = max_results(&options);
-		let atom_kind: nucleo_matcher::pattern::AtomKind = kind.unwrap_or_default().into();
-		self.ensure_pattern(pattern, cm, norm, Some(atom_kind));
-		let pat = &self.cache.as_ref().unwrap().pattern;
-		let scored = score_all(pat, &self.haystacks, &mut self.matcher, max);
-		scored_to_js(&self.items, &scored)
+		let p = self.prepare(pattern, Some(kind), &options);
+		scored_to_js(
+			p.items,
+			&score_all(p.pattern, p.haystacks, p.matcher, p.max),
+		)
 	}
 
 	/// Match a pattern (with fzf-like syntax) and return parallel typed arrays of
@@ -230,12 +235,8 @@ impl NucleoMatcher {
 		pattern: &str,
 		options: Option<MatchOptions>,
 	) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		let max = max_results(&options);
-		self.ensure_pattern(pattern, cm, norm, None);
-		let pat = &self.cache.as_ref().unwrap().pattern;
-		let scored = score_all(pat, &self.haystacks, &mut self.matcher, max);
-		scored_to_indexed_js(&scored)
+		let p = self.prepare(pattern, None, &options);
+		scored_to_indexed_js(&score_all(p.pattern, p.haystacks, p.matcher, p.max))
 	}
 
 	/// Match a literal pattern and return parallel typed arrays of haystack
@@ -247,13 +248,8 @@ impl NucleoMatcher {
 		kind: Option<AtomKind>,
 		options: Option<MatchOptions>,
 	) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		let max = max_results(&options);
-		let atom_kind: nucleo_matcher::pattern::AtomKind = kind.unwrap_or_default().into();
-		self.ensure_pattern(pattern, cm, norm, Some(atom_kind));
-		let pat = &self.cache.as_ref().unwrap().pattern;
-		let scored = score_all(pat, &self.haystacks, &mut self.matcher, max);
-		scored_to_indexed_js(&scored)
+		let p = self.prepare(pattern, Some(kind), &options);
+		scored_to_indexed_js(&score_all(p.pattern, p.haystacks, p.matcher, p.max))
 	}
 
 	/// Match a pattern (with fzf-like syntax) and return match indices for highlighting.
@@ -264,11 +260,8 @@ impl NucleoMatcher {
 		pattern: &str,
 		options: Option<MatchOptions>,
 	) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		let max = max_results(&options);
-		self.ensure_pattern(pattern, cm, norm, None);
-		let pat = &self.cache.as_ref().unwrap().pattern;
-		match_with_indices(pat, &self.items, &self.haystacks, &mut self.matcher, max)
+		let p = self.prepare(pattern, None, &options);
+		match_with_indices(p.pattern, p.items, p.haystacks, p.matcher, p.max)
 	}
 
 	/// Match a literal pattern and return match indices for highlighting.
@@ -279,12 +272,8 @@ impl NucleoMatcher {
 		kind: Option<AtomKind>,
 		options: Option<MatchOptions>,
 	) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		let max = max_results(&options);
-		let atom_kind: nucleo_matcher::pattern::AtomKind = kind.unwrap_or_default().into();
-		self.ensure_pattern(pattern, cm, norm, Some(atom_kind));
-		let pat = &self.cache.as_ref().unwrap().pattern;
-		match_with_indices(pat, &self.items, &self.haystacks, &mut self.matcher, max)
+		let p = self.prepare(pattern, Some(kind), &options);
+		match_with_indices(p.pattern, p.items, p.haystacks, p.matcher, p.max)
 	}
 
 	/// Score a single haystack string against a pattern (with fzf-like syntax).
@@ -296,12 +285,10 @@ impl NucleoMatcher {
 		haystack: &str,
 		options: Option<MatchOptions>,
 	) -> JsValue {
-		let (cm, norm) = self.resolve_options(&options);
-		self.ensure_pattern(pattern, cm, norm, None);
-		let pat = &self.cache.as_ref().unwrap().pattern;
+		let p = self.prepare(pattern, None, &options);
 		let mut buf = Vec::new();
 		let haystack_utf32 = Utf32Str::new(haystack, &mut buf);
-		match pat.score(haystack_utf32, &mut self.matcher) {
+		match p.pattern.score(haystack_utf32, p.matcher) {
 			Some(score) => JsValue::from_f64(score as f64),
 			None => JsValue::UNDEFINED,
 		}
@@ -309,24 +296,32 @@ impl NucleoMatcher {
 }
 
 impl NucleoMatcher {
-	fn resolve_options(
-		&self,
+	/// Resolve per-call options against the constructor defaults and refresh the
+	/// cached pattern. `literal` is `None` for fzf syntax, `Some(kind)` for a
+	/// literal match. Returns the pattern and `maxResults` cap alongside the
+	/// fields the match methods need, borrowed separately.
+	fn prepare(
+		&mut self,
+		pattern: &str,
+		literal: Option<Option<AtomKind>>,
 		options: &Option<MatchOptions>,
-	) -> (
-		nucleo_matcher::pattern::CaseMatching,
-		nucleo_matcher::pattern::Normalization,
-	) {
-		let cm = options
-			.as_ref()
+	) -> Prepared<'_> {
+		let opts = options.as_ref();
+		let cm = opts
 			.and_then(|o| o.case_matching)
-			.map(Into::into)
-			.unwrap_or(self.case_matching);
-		let norm = options
-			.as_ref()
+			.map_or(self.case_matching, Into::into);
+		let norm = opts
 			.and_then(|o| o.normalization)
-			.map(Into::into)
-			.unwrap_or(self.normalization);
-		(cm, norm)
+			.map_or(self.normalization, Into::into);
+		let atom_kind = literal.map(|k| k.unwrap_or_default().into());
+		self.ensure_pattern(pattern, cm, norm, atom_kind);
+		Prepared {
+			pattern: &self.cache.as_ref().unwrap().pattern,
+			items: &self.items,
+			haystacks: &self.haystacks,
+			matcher: &mut self.matcher,
+			max: opts.and_then(|o| o.max_results).map(|n| n as usize),
+		}
 	}
 
 	fn ensure_pattern(
@@ -371,13 +366,6 @@ impl NucleoMatcher {
 	}
 }
 
-fn max_results(options: &Option<MatchOptions>) -> Option<usize> {
-	options
-		.as_ref()
-		.and_then(|o| o.max_results)
-		.map(|n| n as usize)
-}
-
 fn score_all(
 	pat: &Pattern,
 	haystacks: &[Utf32String],
@@ -396,7 +384,7 @@ fn score_all(
 				if let Some(score) = pat.score(h.slice(..), matcher) {
 					if heap.len() < k {
 						heap.push(Reverse((score, i)));
-					} else if heap.peek().map_or(false, |&Reverse((s, _))| score > s) {
+					} else if heap.peek().is_some_and(|&Reverse((s, _))| score > s) {
 						heap.pop();
 						heap.push(Reverse((score, i)));
 					}
