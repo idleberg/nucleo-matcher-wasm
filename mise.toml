@@ -1,7 +1,13 @@
 [tools]
 node = "24"
 lefthook = { version = "latest", postinstall = "lefthook install" }
-rust = "latest"
+rust = { version = "1.99.1", targets = "wasm32-unknown-unknown" }
+
+[settings]
+node.corepack = true
+
+[env]
+COREPACK_ENABLE_DOWNLOAD_PROMPT = 0
 
 [tasks.build]
 description = "Build WASM"
