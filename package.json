@@ -23,6 +23,8 @@
   "exports": {
     ".": {
       "types": "./dist/nucleo_wasm.d.ts",
+      "module": "./dist/nucleo_wasm.mjs",
+      "node": "./dist/nucleo_wasm.cjs",
       "require": "./dist/nucleo_wasm.cjs",
       "import": "./dist/nucleo_wasm.mjs"
     }

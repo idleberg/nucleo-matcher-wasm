@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { NucleoMatcher, type MatchResult } from '../dist/nucleo_wasm.mjs'
 
@@ -684,5 +685,22 @@ describe('NucleoMatcher', () => {
       expect(matcher.matchPattern('ap')).toEqual(before)
       expect(matcher.score('ap', 'apple')).toBe(beforeScore)
     })
+  })
+})
+
+describe('package entry in plain Node', () => {
+  const check = "process.stdout.write(String(new NucleoMatcher(['apple']).score('ap', 'apple') > 0))"
+  const node = (...args: string[]) => spawnSync(process.execPath, args, { encoding: 'utf8' })
+
+  test('import statement loads without a warning', () => {
+    const { stdout, stderr } = node('--input-type=module', '-e', `import { NucleoMatcher } from 'nucleo-matcher-wasm'; ${check}`)
+    expect(stderr).toBe('')
+    expect(stdout).toBe('true')
+  })
+
+  test('require loads', () => {
+    const { stdout, stderr } = node('-e', `const { NucleoMatcher } = require('nucleo-matcher-wasm'); ${check}`)
+    expect(stderr).toBe('')
+    expect(stdout).toBe('true')
   })
 })
